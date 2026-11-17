@@ -2,6 +2,7 @@
 using game_test.Item;
 using game_test.Map;
 using System.Numerics;
+using static game_test.Item.Collider;
 namespace game_test.State_machine_floder
 {
     /// <summary>
@@ -13,7 +14,47 @@ namespace game_test.State_machine_floder
         public Character Hero => state_machine.Hero;
         public Collider collider_around => Hero.Nearest_collider;
         public bool Is_colliding => Hero.Is_colliding(Map.Get_where_block(Hero.Position));
+        public bool Is_colliding_right//如果碰撞，同时角色右下角点在物品左上角，同时速度大于0则右边碰撞
+        {
+            get
+            {
+                return Is_colliding && Hero.Collider.Point_downright.X >= collider_around.Point_upleft.X && Hero.Velocity.X > 0;
+            }
+        }
+        public bool Is_colliding_left
+        {
+            get
+            {
+                return Is_colliding && Hero.Collider.Point_upleft.X <= collider_around.Point_downright.X && Hero.Velocity.X < 0;
+            }
+        }
+        /// <summary>
+        /// 如果碰撞，同时角色左上角小于等于物品右下角点的Y坐标(向下为正)，同时角色速度向上则上面碰撞
+        /// </summary>
+        public bool Is_colliding_top
+        {
+            get
+            {
+                return Is_colliding && Hero.Collider.Point_upleft.Y <= collider_around.Point_downright.Y && Hero.Velocity.Y < 0;
+            }
+        }
+        /// <summary>
+        /// 判断角色可以上碰撞箱
+        /// </summary>
+        public bool Can_climb_up
+        {
+            get
+            {
+                return (collider_around.Point_upleft.Y - Hero.Collider.Point_downright.Y) < 2;
+            }
+        }
+        /// <summary>
+        /// 获得的地图
+        /// </summary>
         public Map_creator_and_manager Map => Hero.form.map_creator_and_manager;
+        /// <summary>
+        /// 状态名
+        /// </summary>
         public string Name { get; set; }
         State_machine state_machine { get; set; }
         public string Now_state => state_machine.current_state.Name;
@@ -50,16 +91,37 @@ namespace game_test.State_machine_floder
                 Hero.Position = new(Hero.Position.X, 15);
             }
         }
-        void Check_platform_collision()//检测角色与平台的碰撞
+        void Check_platform_collision()
         {
-            if (Is_colliding)
+            var hit = Hero.Collider.Resolve(collider_around);
+            if (!hit.IsHit) return;
+            // 1. 先把角色坐标推出碰撞箱
+            Hero.Position = new Vector2(
+                Hero.Position.X + hit.PushX,
+                Hero.Position.Y + hit.PushY
+            );
+            // 2. 关键：同步推碰撞箱本身，不然下一帧 Collider_rectangle 还在老位置，会反复卡住
+            Hero.Collider.Collider_moved_rectangle(Hero.Position);
+            // 3. 按面修正速度
+            switch (hit.Side)
             {
-                // 处理碰撞逻辑，例如停止角色的下落，调整位置等
-                Hero.Position = new Vector2(Hero.Position.X, collider_around.Point_upleft.Y - Character.Height);
-                Hero.Velocity = new Vector2(Hero.Velocity.X, 0); // 停止垂直速度
+                case HitSide.Left:
+                case HitSide.Right:
+                    Hero.Velocity = new Vector2(0, Hero.Velocity.Y);
+                    break;
+                case HitSide.Bottom:
+                    // 只有正在下落才算落地，防止从平台底部往上顶被吸住
+                    if (Hero.Velocity.Y >= 0)
+                        Hero.Velocity = new Vector2(Hero.Velocity.X, 0);
+                    break;
+                case HitSide.Top:
+                    // 撞头，清零向上的速度
+                    if (Hero.Velocity.Y < 0)
+                        Hero.Velocity = new Vector2(Hero.Velocity.X, 0);
+                    break;
             }
         }
-        void Gravity_character()//重力作用于角色
+        public void Gravity_character()//重力作用于角色
         {
             Vector2 velocity = new Vector2(0, 0);
             if (Hero.Position.Y < Hero.form.ClientSize.Height - Character.Height - 15)//只有角色未触底时才应用重力
@@ -81,19 +143,17 @@ namespace game_test.State_machine_floder
         {
             if (Now_state.Equals("In_air_state"))//在空中时
             {
-                if (Is_colliding)
-                {
-                    Hero.Velocity = new Vector2(Hero.Velocity.X * collider_around.friction, Hero.Velocity.Y); // 在空中时，水平速度*平台摩擦力，垂直速度+重力
-                }
-                else
-                {
-                    Hero.Velocity = new Vector2(Hero.Velocity.X * 0.95f, Hero.Velocity.Y); // 在空中时，水平速度*0.95，模拟空气阻力
-                }
+                Hero.Velocity = new Vector2(Hero.Velocity.X * 0.95f, Hero.Velocity.Y); // 在空中时，水平速度*0.95，模拟空气阻力
                 Hero.Position += Hero.Velocity;//应用摩擦力和重力
             }
             else
             {
                 Hero.Position += Hero.Velocity;//先更新位置，再应用摩擦力和重力
+                if (Is_colliding)
+                {
+                    Hero.Velocity = new Vector2(Hero.Velocity.X * collider_around.friction, Hero.Velocity.Y);
+                    return;
+                }
                 Hero.Velocity = new Vector2(Hero.Velocity.X * Hero.friction, Hero.Velocity.Y); // 如果没有按下A或D键，则应用摩擦力减小水平速度
             }
         }
@@ -115,10 +175,6 @@ namespace game_test.State_machine_floder
         List<State> states = new List<State>();
         public State current_state { get; set; }
         System.Threading.Timer timer;
-        public void Get_character(Character character)
-        {
-            Hero = character;
-        }
         /// <summary>
         /// 状态机，使用Timer来进行循环调用每一帧的Update方法，默认60帧每秒
         /// </summary>
@@ -130,7 +186,7 @@ namespace game_test.State_machine_floder
             states.Add(new In_air_state(this));
             //基础
             current_state = states[0];
-            Get_character(character);
+            Hero = character;
             Play.Load_finished += (sender, e) =>
             {
                 New_thread();

@@ -1,7 +1,6 @@
 ﻿using game_test.Item;
 using game_test.Map;
 using game_test.State_machine_floder;
-using KdTree;
 using System.Numerics;
 namespace game_test.Character_file
 {
@@ -11,11 +10,16 @@ namespace game_test.Character_file
         /// <summary>
         /// 摩擦乘数每帧结算到速度上，值越小摩擦力越大，范围0-1
         /// </summary>
-        public float Max_speed { get; } = 20;//角色最大移动速度
+        public float friction_air = 0.95f;
         public float friction = 0.75f;
-        public float acceleration = 5f; // 加速度，值越大角色加速越快
+        public float Max_speed { get; } = 20;//角色最大移动速度
+        public float jump_force = -15f;
+        public float acceleration = 4f; // 加速度，值越大角色加速越快
         public float gravity = 1f;//重力加速度
-        public Play form { get; set; }//角色所在的窗体
+        /// <summary>
+        /// 主控类
+        /// </summary>
+        public Play form { get; set; }
         public string Name { get; set; }
         public double Health { get; set; }
         public double Max_health => 100 + (Level * 20);//角色最大生命值
@@ -29,10 +33,10 @@ namespace game_test.Character_file
         {
             get
             {
-                field.Location = new(Position.X+(Width-Collider_rectangle_width)/2,Position.Y-(Collider_rectangle_height-Height)/2);
+                field.Location = new(Position.X + ((Width - Collider_rectangle_width) / 2), Position.Y - ((Collider_rectangle_height - Height) / 2));
                 return field;
             }
-        } = new(0,0,Width+Collider_rectangle_width,Height+Collider_rectangle_height);
+        } = new(0, 0, Width + Collider_rectangle_width, Height + Collider_rectangle_height);
         /// <summary>
         /// 角色坐标，采用世界坐标
         /// </summary>
@@ -51,7 +55,7 @@ namespace game_test.Character_file
         /// 这是角色的速度，X轴为水平速度，Y轴为垂直速度
         /// </summary>
         public Vector2 Velocity { get; set; } = new Vector2(0, 0);//角色速度
-        
+
         public int Experience_to_get_up => 100 + (Level * 50);//角色升级所需经验值
         public bool Is_character_on_ground()
         {
@@ -158,30 +162,6 @@ namespace game_test.Character_file
             return platforms[0];
         }*/
         /// <summary>
-        /// 获得角色最近的碰撞箱
-        /// </summary>
-        /// <param name="block">角色所在区块</param>
-        /// <returns>最近的碰撞箱</returns>
-        internal Collider What_collider_nearest(Block block)
-        {
-            Base_block nearest = null;
-            foreach (var item in block.blocks)
-            {
-                float dx = item.Key.X - Position.X;
-                float dy = item.Key.Y - Position.Y;
-                float sqrDist = dx * dx + dy * dy; // 不开方，速度快一倍多
-                
-                float minSqrDist = float.MaxValue;
-                if (sqrDist < minSqrDist)
-                {
-                    minSqrDist = sqrDist;
-                    nearest = item.Value;
-                }
-            }
-            if (nearest==null)throw new Exception("没有访问到方块");
-            return nearest.Collider;
-        }
-        /// <summary>
         /// 角色最近的碰撞箱
         /// </summary>
         public Collider Nearest_collider;
@@ -194,7 +174,7 @@ namespace game_test.Character_file
         {
             foreach (var item in block.blocks)
             {
-                if (this.Collider.Collider_rectangle.IntersectsWith(item.Value.Collider.Collider_rectangle))
+                if (this.Collider.Is_colliding(item.Value.Collider))
                 {
                     Nearest_collider = item.Value.Collider;
                     return true;

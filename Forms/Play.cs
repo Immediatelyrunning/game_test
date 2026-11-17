@@ -5,46 +5,35 @@ using game_test.Map;
 using System.Numerics;
 namespace game_test
 {
+    /// <summary>
+    /// TODO:这个类应该改成后台运行类放弃Form，窗口交由Game_form来渲染
+    /// 使用多线程管理实例，地图角色
+    /// 开放属性以供修改
+    /// 应把大量历遍改为事件驱动型触发，添加Event
+    /// </summary>
+    /// <remarks>此类负责管理所有属性以及类,将使用多线程并发执行每个实例的</remarks>
     public partial class Play : Form
     {
-        
+        public const int Frame = 60;
         Block_changed_event block_Changed = new();
         internal Map_creator_and_manager map_creator_and_manager;
         bool Is_paltform_around = false;//是否平台在角色周围
-        //Platform platform_around => Hero.What_platform_around(platforms);//周围的平台
-        //float friction = 0.8f; // 摩擦系数，值越小摩擦力越大
-        //float acceleration = 7f; // 加速度，值越大角色加速越快
-        //float gravity = 1.5f;//重力加速度
         public Character Hero;
         System.Windows.Forms.Timer Timer { get; set; }//游戏循环计时器
-        internal Dictionary<Vector2,Base_block> blocks;
+        internal Dictionary<Vector2, Base_block> blocks;
         public Play(string name)
         {
             Hero = name.Equals(string.Empty) ? new() : new(name);
             Hero.form = this;
-            map_creator_and_manager = new Map_creator_and_manager(this);
+            map_creator_and_manager = new Map_creator_and_manager(6,6);
             block_Changed.Block_changed += (sender, e) => block_Changed.Block.Load();
             map_creator_and_manager.Create_blocks();
             map_creator_and_manager.Get_where_block(Hero.Position).Load();
             blocks = map_creator_and_manager.Get_where_block(Hero.Position).blocks;
-            
+
             InitializeComponent();
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint |
          ControlStyles.OptimizedDoubleBuffer, true);
-            //Character_test();
-        }
-        void Out_of_bounds()//防止角色超出边界
-        {
-            if (Hero.Position.X < 0)
-            {
-                Hero.Position = new Vector2(0, Hero.Position.Y);
-                Hero.Velocity = new Vector2(0, Hero.Velocity.Y);
-            }
-            else if (Hero.Position.X > this.ClientSize.Width - Character.Width)
-            {
-                Hero.Position = new Vector2(this.ClientSize.Width - Character.Width, Hero.Position.Y);
-                Hero.Velocity = new Vector2(0, Hero.Velocity.Y);
-            }
         }
         /// <summary>
         /// 游戏逻辑主循环
@@ -164,7 +153,7 @@ namespace game_test
         public static EventHandler Load_started;
         void Play_load(object sender, EventArgs e)
         {
-            
+
             //Tips();
             //Create_platform();
             this.Text = $"游戏中 - 角色 {Hero.Name}";
@@ -173,12 +162,12 @@ namespace game_test
             Load_started?.Invoke(this, EventArgs.Empty);//触发加载开始事件
 
             Timer = new System.Windows.Forms.Timer();
-            Timer.Interval = 1000 / 60; // 每秒60帧
+            Timer.Interval = 1000 / Frame; // 每秒60帧
             Timer.Tick += Timer_Tick;
             Timer.Start();
 
             Load_finished?.Invoke(this, EventArgs.Empty);//触发加载完成事件
-            block_Changed.Block_changed +=(sender,e)=> Draw_block();
+            block_Changed.Block_changed += (sender, e) => Draw_block();
             //MessageBox.Show($"地图尺寸{map_creator_and_manager.map_size}");
         }
         void Tips()
@@ -186,10 +175,6 @@ namespace game_test
             MessageBox.Show("游戏操作提示：\nA键：向左移动\nD键：向右移动\n空格键：跳跃\n" +
                 "移动到窗口最上面即为过关");
         }
-        /// <summary>
-        /// 随机创建平台
-        /// </summary>
-
         void Draw_block()
         {
             this.Controls.Clear();
@@ -199,7 +184,7 @@ namespace game_test
             {
                 PictureBox platformBox = new PictureBox()
                 {
-                    Size = new Size((int)platform.Value.Collider.buttom, (int)platform.Value.Collider.right),
+                    Size = new Size((int)platform.Value.Collider.Width, (int)platform.Value.Collider.Height),
                     Image = platform.Value.body_pic,
                     Location = new Point((int)platform.Value.position.X, (int)platform.Value.position.Y)
                 };

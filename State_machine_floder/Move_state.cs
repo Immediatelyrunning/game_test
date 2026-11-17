@@ -1,4 +1,4 @@
-﻿using game_test.divice_manager;
+﻿using game_test.input_manager;
 using System.Numerics;
 namespace game_test.State_machine_floder
 {
@@ -15,7 +15,7 @@ namespace game_test.State_machine_floder
         }
         void Change_state_to()
         {
-            if (!Is_colliding&&!Hero.Is_character_on_ground())
+            if (!Is_colliding && !Hero.Is_character_on_ground())
             {
                 Change_state("In_air_state");
             }
@@ -49,7 +49,7 @@ namespace game_test.State_machine_floder
             }
             if (Key_input.Is_key_donw(Keys.Space))
             {
-                velocity.Y = -15; // 跳跃时向上施加一个负的垂直速度
+                velocity.Y = Hero.jump_force; // 跳跃时向上施加一个负的垂直速度
                 if (Hero.Is_character_on_ground())
                 {
                     Hero.Velocity += velocity;

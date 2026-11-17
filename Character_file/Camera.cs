@@ -1,20 +1,69 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Drawing.Drawing2D;
+using System.Reflection.Metadata;
 using System.Text;
-
 namespace game_test.Character_file
 {
-    /// <summary>
-    /// 摄像机，获取视野，分区渲染
-    /// </summary>
-    internal class Camera
+    internal class Camera:IDisposable
     {
-        /// <summary>
-        /// 世界坐标，左上角
-        /// </summary>
-        public float X, Y;
-        Rectangle Form;//获取窗体的大小
+        // ===== 状态：全是值类型，每帧零分配 =====
+        public float Zoom = 1f;
+        public RectangleF View;
+        public SizeF DeadZone = new SizeF(90, 70);
+        public float FollowSpeed = 8f, LookAhead = .35f;
+        float _sx, _sy;
+        // ===== 非托管对象：整个程序只 new 一次 =====
+        readonly Matrix _m = new Matrix();      // ← 复用，不要每帧 new
+        readonly Matrix _inv = new Matrix();    // ← 需要旋转时才用
+        readonly PointF[] _pt = new PointF[1];  // ← TransformPoints 要数组，复用
+        /// <summary>复用同一个 Matrix 实例：Reset 比 new 便宜一个数量级</summary>
+        public Matrix GetMatrix()
+        {
+            _m.Reset();                                                    // → 单位阵
+            _m.Translate(-View.X + _sx, -View.Y + _sy, MatrixOrder.Append);
+            _m.Scale(Zoom, Zoom, MatrixOrder.Append);
+            return _m;
+        }
+        // 轴对齐时的逆变换：直接代数求解，不需要 Invert + 数组
+        public PointF ScreenToWorld(Point s) =>
+            new PointF(View.X + (s.X - _sx) / Zoom,
+                       View.Y + (s.Y - _sy) / Zoom);
+        // 只有需要旋转/斜切时才走这条路（有数组，但已复用）
+        public PointF ScreenToWorldGeneric(Point s)
+        {
+            _inv.Reset();
+            _inv.Translate(-View.X + _sx, -View.Y + _sy, MatrixOrder.Append);
+            _inv.Scale(Zoom, Zoom, MatrixOrder.Append);
+            _inv.Invert();
+            _pt[0] = new PointF(s.X, s.Y);
+            _inv.TransformPoints(_pt);
+            return _pt[0];
+        }
+        public void Follow(RectangleF t, PointF vel, Size client, Size world, float dt)
+        {
+            View.Width = client.Width / Zoom;
+            View.Height = client.Height / Zoom;
+
+            float ccx = View.X + View.Width / 2f, ccy = View.Y + View.Height / 2f;
+            float tcx = t.X + t.Width / 2f + vel.X * LookAhead;
+            float tcy = t.Y + t.Height / 2f + vel.Y * LookAhead;
+
+            float dx = tcx - ccx, dy = tcy - ccy;
+            if (Math.Abs(dx) > DeadZone.Width) ccx += dx - Math.Sign(dx) * DeadZone.Width;
+            if (Math.Abs(dy) > DeadZone.Height) ccy += dy - Math.Sign(dy) * DeadZone.Height;
+
+            float k = 1f - (float)Math.Exp(-FollowSpeed * dt);
+            ccx += dx * k; ccy += dy * k;
+
+            View.X = ccx - View.Width / 2f;
+            View.Y = ccy - View.Height / 2f;
+
+            View.X = Clamp(View.X, 0, Math.Max(0, world.Width - View.Width));
+            View.Y = Clamp(View.Y, 0, Math.Max(0, world.Height - View.Height));
+
+        }
+        public void Dispose() { _m.Dispose(); _inv.Dispose(); }   // 缓存对象必须自己释放
+        static float Clamp(float v, float lo, float hi) => v < lo ? lo : v > hi ? hi : v;
     }
 }
-

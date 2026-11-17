@@ -28,11 +28,17 @@
         /// </summary>
         private void InitializeComponent()
         {
-            this.components = new System.ComponentModel.Container();
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = MaximumSize;
-            this.Text = "Play";
-            this.Load += new System.EventHandler(this.Play_load);
+            SuspendLayout();
+            // 
+            // Play
+            // 
+            AutoScaleDimensions = new SizeF(11F, 24F);
+            AutoScaleMode = AutoScaleMode.Font;
+            ClientSize = new Size(505, 341);
+            Name = "Play";
+            Text = "Play";
+            Load += Play_load;
+            ResumeLayout(false);
         }
 
         #endregion

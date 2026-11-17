@@ -1,8 +1,4 @@
 ﻿using game_test.Map;
-using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Text;
 
 namespace game_test.Event
 {
@@ -10,25 +6,22 @@ namespace game_test.Event
     internal class Block_changed_event
     {
         public EventHandler Block_changed;
-        Block block_real=new(0,0);
+
         public Block Block
         {
-            get
-            {
-                return block_real;
-            }
+            get;
             set
             {
-                if (value==null)
+                if (value == null)
                 {
                     return;
                 }
-                else if (!value.Equals(block_real))
+                else if (!value.Equals(field))
                 {
-                    Block_changed.Invoke(this,EventArgs.Empty);
-                    block_real = value;
+                    Block_changed.Invoke(this, EventArgs.Empty);
+                    field = value;
                 }
             }
-        }
+        } = new(0, 0);
     }
 }

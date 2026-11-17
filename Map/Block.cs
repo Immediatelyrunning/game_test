@@ -8,11 +8,15 @@ namespace game_test.Map
     /// </summary>
     public class Block
     {
-        public List<Platform> platforms = new List<Platform>();
+
+        /// <summary>
+        /// 区块矩形
+        /// </summary>
+        public RectangleF Block_restangle;
         /// <summary>
         /// 储存着该区块内的方块
         /// </summary>
-        public Dictionary<Vector2, Base_block> blocks = new();
+        public Dictionary<Vector2, Base_block> blocks = new(200);
         /// <summary>
         /// 区块左上角的点
         /// </summary>
@@ -30,21 +34,30 @@ namespace game_test.Map
         /// <summary>区块整数索引，支持负数</summary>
         public readonly (int X, int Y) Index;
         public bool Loaded { get; private set; }
-        public Block(int bx, int by) => Index = (bx, by);
+        /// <summary>
+        /// 构造函数 
+        /// </summary>
+        /// <param name="bx"></param>
+        /// <param name="by"></param>
+        public Block(int bx, int by)
+        {
+            Index = (bx, by);
+            Block_restangle = new(bx*x,by*y,x,y);
+        }
 
         public void Load()
         {
             if (Loaded) return;
             // 用索引做种子：确定性生成，来回走地形不变
             var random = new Random(HashCode.Combine(Index.X, Index.Y));
-            for (int i = 0; i < 20; i++)
+            for (int i = 0; i < 10; i++)
             {
-                float X = (float)random.NextDouble() * x + Point_upleft.X;
-                float Y = (float)random.NextDouble() * y + Point_upleft.Y;
+                float X = ((float)random.NextDouble() * x) + Point_upleft.X;
+                float Y = ((float)random.NextDouble() * y) + Point_upleft.Y;
                 Base_block block = new(X, Y);
-                if (!blocks.TryAdd(new(X,Y),block))
+                if (!blocks.TryAdd(new(X, Y), block))
                 {
-                    throw new Exception($"创建方块{(X,Y)}失败");
+                    throw new Exception($"创建方块{(X, Y)}失败");
                 }
             }
             Loaded = true;

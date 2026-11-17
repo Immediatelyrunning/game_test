@@ -12,7 +12,7 @@ namespace game_test
             this.Hero = Hero;
             this.Text = $"角色 {Hero.Name} 的信息";
             Show_character_Load();
-            
+
         }
         void Show_character_Load()
         {
@@ -40,13 +40,13 @@ namespace game_test
                     + $"\n现在的状态：{Hero.state_machine.current_state.Name}"
                     + $"\n角色速度：({Hero.Velocity.X:F2},{Hero.Velocity.Y:F2})";
                 }
-                if (block!=null)
+                if (block != null)
                 {
                     block = Hero.form.map_creator_and_manager.Get_where_block(Hero.Position);
-                    label.Text +=$"\n角色所在区块{Hero.form.map_creator_and_manager.blocks.Values.ToList().IndexOf(block)}";
+                    label.Text += $"\n角色所在区块{Hero.form.map_creator_and_manager.blocks.Values.ToList().IndexOf(block)}";
                 }
             };
-            
+
             timer.Start(); // 开始更新
         }
     }

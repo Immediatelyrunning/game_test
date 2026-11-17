@@ -1,13 +1,10 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Numerics;
-using System.Text;
+﻿using System.Numerics;
 
 namespace game_test.Item
 {
     public class Base_block
     {
-        public static float width = 20;
+        public static float width = 100;
         public static float height = 20;
         public Vector2 position;
         public Collider Collider;
