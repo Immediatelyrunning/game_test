@@ -1,4 +1,5 @@
 ﻿using game_test.Item;
+using game_test.Main;
 using game_test.Map;
 using game_test.State_machine_floder;
 using System.Numerics;
@@ -19,7 +20,11 @@ namespace game_test.Character_file
         /// <summary>
         /// 主控类
         /// </summary>
-        public Play form { get; set; }
+        public Main_play Main_play { get; set; }
+        /// <summary>
+        /// 角色所在窗口
+        /// </summary>
+        public Form Form=>Main_play._view;
         public string Name { get; set; }
         public double Health { get; set; }
         public double Max_health => 100 + (Level * 20);//角色最大生命值
@@ -59,7 +64,7 @@ namespace game_test.Character_file
         public int Experience_to_get_up => 100 + (Level * 50);//角色升级所需经验值
         public bool Is_character_on_ground()
         {
-            return Position.Y >= form.ClientSize.Height - Height - 15;//角色是否在地面上
+            return Position.Y >= Form.ClientSize.Height - Height - 15;//角色是否在地面上
         }
         public int Experience_now
         {
@@ -85,11 +90,10 @@ namespace game_test.Character_file
                 field = value;
             }
         }
-        public bool is_dead => Health <= 0;
         public static int Height = 50;//角色的高度
         public static int Width = 50;//角色的宽度
         public Bitmap body = new Bitmap(Height, Width);//角色的绘图对象
-        void Draw_character()//绘制角色的图像
+        void Draw_character()//绘制角色的图像,初始化角色图像
         {
             using (Graphics g = Graphics.FromImage(body))
             {
@@ -97,70 +101,17 @@ namespace game_test.Character_file
             }
         }
         /// <summary>
-        /// 这是正常的创建角色(普通)，输入名称，然后等级为1，生命值为最大生命值
-        /// </summary>
-        /// <param name="name">角色的名字</param>
-        public Character(string name)
-        {
-            this.Name = name;
-            this.Level = 1;
-            Health = Max_health;
-            Draw_character();
-            state_machine = new State_machine(this);
-        }
-        /// <summary>
         /// 默认创建角色
         /// </summary>
-        public Character()
+        public Character(Main_play main)
         {
+            Main_play = main;
             this.Name = "mono";
             this.Level = 1;
             Health = Max_health;
             Draw_character();
             state_machine = new State_machine(this);
         }
-        /// <summary>
-        /// 角色获得经验值的方法，传入经验值，自动处理升级和经验值溢出
-        /// </summary>
-        /// <param name="Exp">获取的经验值</param>
-        public void Experience_get(int Exp)
-        {
-            this.Experience_now += Exp;
-        }
-        /// <summary>
-        /// 角色受到伤害的方法，传入伤害值，自动处理死亡状态
-        /// </summary>
-        /// <param name="damage">角色受到的伤害</param>
-        public void Health_lose(double damage)
-        {
-            this.Health -= damage;
-            if (is_dead)
-            {
-                MessageBox.Show($"角色 {this.Name} 已死亡！");
-                return;
-            }
-        }
-        /*
-        /// <summary>
-        /// 此函数检测玩家周围是否有平台（我可不想每一帧都吧全图的平台都历遍一遍）
-        /// 这是碰撞箱最终获取的函数
-        /// </summary>
-        /// <param name="platforms">平台的集合</param>
-        /// <returns>返回该平台</returns>
-        public Platform What_platform_around(List<Platform> platforms)
-        {
-            //我只要把每个平台的坐标和角色的检测箱比较就可以得出是否有平台在周围
-            //这里偷懒把碰撞检测区域改成比平台还大
-            foreach (Platform platform in platforms)
-            {
-                //        检测该点是否在区域内
-                if (platform.position.X <= this.Check_collider_right.X && platform.position.X >= this.Check_collider_left.X && platform.position.Y >= this.Check_collider_left.Y && platform.position.Y <= this.Check_collider_right.Y)
-                {
-                    return platform;
-                }
-            }
-            return platforms[0];
-        }*/
         /// <summary>
         /// 角色最近的碰撞箱
         /// </summary>

@@ -1,11 +1,12 @@
-﻿using System.Drawing.Drawing2D;
+﻿using game_test.Base_class_floder;
+using System.Drawing.Drawing2D;
 using System.Numerics;
 namespace game_test.Map
 {
     /// <summary>
     /// 地图生成器,管理器
     /// </summary>
-    internal class Map_creator_and_manager
+    internal class Map_creator_and_manager:Base_class
     {
         /// <summary>
         /// 地图宽度

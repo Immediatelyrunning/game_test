@@ -40,28 +40,38 @@ namespace game_test.Character_file
             _inv.TransformPoints(_pt);
             return _pt[0];
         }
-        public void Follow(RectangleF t, PointF vel, Size client, Size world, float dt)
+        public void Follow(RectangleF t, PointF vel, SizeF client, SizeF world, float dt)
         {
+            if (client.Width <= 0 || client.Height <= 0) return;
+            if (Zoom <= 0.01f) Zoom = 0.01f;
+
             View.Width = client.Width / Zoom;
             View.Height = client.Height / Zoom;
 
-            float ccx = View.X + View.Width / 2f, ccy = View.Y + View.Height / 2f;
+            float ccx = View.X + View.Width / 2f;
+            float ccy = View.Y + View.Height / 2f;
             float tcx = t.X + t.Width / 2f + vel.X * LookAhead;
             float tcy = t.Y + t.Height / 2f + vel.Y * LookAhead;
 
             float dx = tcx - ccx, dy = tcy - ccy;
+
+            // ① 死区： Outside 才推镜头，圆心不重复计算
             if (Math.Abs(dx) > DeadZone.Width) ccx += dx - Math.Sign(dx) * DeadZone.Width;
             if (Math.Abs(dy) > DeadZone.Height) ccy += dy - Math.Sign(dy) * DeadZone.Height;
 
-            float k = 1f - (float)Math.Exp(-FollowSpeed * dt);
-            ccx += dx * k; ccy += dy * k;
+            // ② 指数平滑，dt 无关（原来这里 ccx 已变但 dx 没重算，属于轻微过度修正，观感上就是"跟着目标多跑一点"）
+            float k = 1f - (float)Math.Exp(-FollowSpeed * Math.Max(0f, dt));
+            ccx += (tcx - ccx) * k;
+            ccy += (tcy - ccy) * k;
 
             View.X = ccx - View.Width / 2f;
             View.Y = ccy - View.Height / 2f;
 
-            View.X = Clamp(View.X, 0, Math.Max(0, world.Width - View.Width));
-            View.Y = Clamp(View.Y, 0, Math.Max(0, world.Height - View.Height));
-
+            // ③ 地图比视口小时居中，而不是死死贴在左上角
+            float maxX = world.Width - View.Width;
+            float maxY = world.Height - View.Height;
+            View.X = maxX <= 0 ? -maxX / 2f : Clamp(View.X, 0, maxX);
+            View.Y = maxY <= 0 ? -maxY / 2f : Clamp(View.Y, 0, maxY);
         }
         public void Dispose() { _m.Dispose(); _inv.Dispose(); }   // 缓存对象必须自己释放
         static float Clamp(float v, float lo, float hi) => v < lo ? lo : v > hi ? hi : v;

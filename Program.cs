@@ -1,3 +1,5 @@
+using game_test.Main;
+
 namespace game_test
 {
     /*
@@ -8,8 +10,11 @@ namespace game_test
         [STAThread]
         static void Main(string[] args)
         {
+            //Object_manager object_Manager = new();
+            //Object_parallel_runner object_Control_Manager = new(object_Manager);
             ApplicationConfiguration.Initialize();
-            Application.Run(new Main_form());
+            Main_play main_play = new();
+            main_play.Load_end();
         }
     }
 }

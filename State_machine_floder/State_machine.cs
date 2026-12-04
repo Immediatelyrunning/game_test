@@ -14,44 +14,10 @@ namespace game_test.State_machine_floder
         public Character Hero => state_machine.Hero;
         public Collider collider_around => Hero.Nearest_collider;
         public bool Is_colliding => Hero.Is_colliding(Map.Get_where_block(Hero.Position));
-        public bool Is_colliding_right//如果碰撞，同时角色右下角点在物品左上角，同时速度大于0则右边碰撞
-        {
-            get
-            {
-                return Is_colliding && Hero.Collider.Point_downright.X >= collider_around.Point_upleft.X && Hero.Velocity.X > 0;
-            }
-        }
-        public bool Is_colliding_left
-        {
-            get
-            {
-                return Is_colliding && Hero.Collider.Point_upleft.X <= collider_around.Point_downright.X && Hero.Velocity.X < 0;
-            }
-        }
-        /// <summary>
-        /// 如果碰撞，同时角色左上角小于等于物品右下角点的Y坐标(向下为正)，同时角色速度向上则上面碰撞
-        /// </summary>
-        public bool Is_colliding_top
-        {
-            get
-            {
-                return Is_colliding && Hero.Collider.Point_upleft.Y <= collider_around.Point_downright.Y && Hero.Velocity.Y < 0;
-            }
-        }
-        /// <summary>
-        /// 判断角色可以上碰撞箱
-        /// </summary>
-        public bool Can_climb_up
-        {
-            get
-            {
-                return (collider_around.Point_upleft.Y - Hero.Collider.Point_downright.Y) < 2;
-            }
-        }
         /// <summary>
         /// 获得的地图
         /// </summary>
-        public Map_creator_and_manager Map => Hero.form.map_creator_and_manager;
+        public Map_creator_and_manager Map => Hero.Main_play.map_creator_and_manager;
         /// <summary>
         /// 状态名
         /// </summary>
@@ -124,17 +90,9 @@ namespace game_test.State_machine_floder
         public void Gravity_character()//重力作用于角色
         {
             Vector2 velocity = new Vector2(0, 0);
-            if (Hero.Position.Y < Hero.form.ClientSize.Height - Character.Height - 15)//只有角色未触底时才应用重力
-            {
-                velocity.Y += Hero.gravity;
-                Hero.Velocity += velocity;
-                Hero.Position += Hero.Velocity;
-            }
-            else//使角色触底时一直保持在地面上
-            {
-                Hero.Position = new Vector2(Hero.Position.X, Hero.form.ClientSize.Height - Character.Height - 15);
-                Hero.Velocity = new Vector2(Hero.Velocity.X, 0);//落地时将垂直速度归零
-            }
+            velocity.Y += Hero.gravity;
+            Hero.Velocity += velocity;
+            Hero.Position += Hero.Velocity;
         }
         /// <summary>
         /// 结算速度，帧结算
@@ -187,10 +145,7 @@ namespace game_test.State_machine_floder
             //基础
             current_state = states[0];
             Hero = character;
-            Play.Load_finished += (sender, e) =>
-            {
-                New_thread();
-            };
+            New_thread();
         }
         void New_thread()
         {

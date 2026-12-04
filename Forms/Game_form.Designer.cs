@@ -1,6 +1,6 @@
 ﻿namespace game_test.Forms
 {
-    partial class Game_form
+    partial class Game_form:Form
     {
         /// <summary>
         /// Required designer variable.

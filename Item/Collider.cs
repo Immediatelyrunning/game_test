@@ -1,12 +1,12 @@
 ﻿using System.Numerics;
-
+using game_test.Base_class_floder;
 namespace game_test.Item
 {
     ///<summary>
     ///此单独类为碰撞箱类，我应该在这里加一个bool值来表示物体是否发生了碰撞
     ///这个碰撞箱只有矩形
     ///</summary>
-    public class Collider
+    public class Collider : Base_class
     {
         public enum HitSide { None, Left, Right, Top, Bottom }
         public struct HitInfo
@@ -34,9 +34,9 @@ namespace game_test.Item
         /// </summary>
         public Vector2 Point_downright
         {
-            get 
+            get
             {
-                return (Vector2)Collider_rectangle.Location+new Vector2(width_lenth,height_lenth);
+                return (Vector2)Collider_rectangle.Location + new Vector2(width_lenth, height_lenth);
             }
         }
         public float Left => Collider_rectangle.Left;
@@ -53,7 +53,7 @@ namespace game_test.Item
         /// <summary>
         /// 创建碰撞箱
         /// </summary>
-        /// <param name="point">角色的坐标</param>
+        /// <param name="point">碰撞箱坐标</param>
         public Collider(Vector2 point, float width, float height)
         {
             width_lenth = width;
@@ -99,7 +99,7 @@ namespace game_test.Item
         public HitInfo Resolve(Collider other)
         {
             HitInfo info = default;
-            if (other==null)
+            if (other == null)
             {
                 return info;
             }
@@ -108,12 +108,12 @@ namespace game_test.Item
             RectangleF overlap = RectangleF.Intersect(Collider_rectangle, other.Collider_rectangle);
             // 浮点容错，贴边时交集极小直接无视
             //if (overlap.Width <= 0.0001f || overlap.Height <= 0.0001f)
-                //return info;
+            //return info;
             info.IsHit = true;
-            float selfCx = Collider_rectangle.X + Collider_rectangle.Width / 2f;
-            float otherCx = other.Collider_rectangle.X + other.Collider_rectangle.Width / 2f;
-            float selfCy = Collider_rectangle.Y + Collider_rectangle.Height / 2f;
-            float otherCy = other.Collider_rectangle.Y + other.Collider_rectangle.Height / 2f;
+            float selfCx = Collider_rectangle.X + (Collider_rectangle.Width / 2f);
+            float otherCx = other.Collider_rectangle.X + (other.Collider_rectangle.Width / 2f);
+            float selfCy = Collider_rectangle.Y + (Collider_rectangle.Height / 2f);
+            float otherCy = other.Collider_rectangle.Y + (other.Collider_rectangle.Height / 2f);
             // 穿透更浅的轴优先推开（经典最小穿透分离）
             if (overlap.Width < overlap.Height)
             {
