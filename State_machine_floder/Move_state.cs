@@ -1,5 +1,6 @@
-﻿using game_test.input_manager;
-using System.Numerics;
+﻿using System.Numerics;
+using game_test.input_manager;
+
 namespace game_test.State_machine_floder
 {
     internal class Move_state : State
@@ -7,61 +8,31 @@ namespace game_test.State_machine_floder
         public Move_state(State_machine state_Machine) : base(state_Machine, "Move_state")
         {
         }
-        public override void Update()
+
+        public override void Update(float Deltatime)
         {
-            Move_character();
-            Change_state_to();
-            base.Update();
+            Move_character(Deltatime);
+            base.Update(Deltatime); // 基类负责跳跃、重力、摩擦、积分、碰撞、边界、状态切换
         }
-        void Change_state_to()
+
+        public override void Change_state_to()
         {
-            if (!Is_colliding && !Hero.Is_character_on_ground())
-            {
+            if (!Grounded)
                 Change_state("In_air_state");
-            }
         }
-        void Move_character()
+
+        void Move_character(float Deltatime)
         {
-            Vector2 velocity = new Vector2(0, 0);
-            if (Key_input.Is_key_donw(Keys.D))
-            {
-                if (Math.Abs(Hero.Velocity.X) > Hero.Max_speed)
-                {
-                    //Hero.Velocity = new Vector2(Hero.Max_speed, Hero.Velocity.Y);//如果速度超过最大速度，则将速度限制为最大速度
-                }
-                else
-                {
-                    velocity.X += Hero.acceleration;
-                    Hero.Velocity += velocity;
-                }
-            }
-            else if (Key_input.Is_key_donw(Keys.A))
-            {
-                if (Math.Abs(Hero.Velocity.X) > Hero.Max_speed)
-                {
-                    //Hero.Velocity = new Vector2(-Hero.Max_speed, Hero.Velocity.Y);//如果速度超过最大速度，则将速度限制为最大速度
-                }
-                else
-                {
-                    velocity.X -= Hero.acceleration;
-                    Hero.Velocity += velocity;
-                }
-            }
-            if (Key_input.Is_key_donw(Keys.Space))
-            {
-                velocity.Y = Hero.jump_force; // 跳跃时向上施加一个负的垂直速度
-                if (Hero.Is_character_on_ground())
-                {
-                    Hero.Velocity += velocity;
-                }
-                if (collider_around != null)//只有角色周围有平台时才检测角色是否在上面
-                {
-                    if (Is_colliding)
-                    {
-                        Hero.Velocity += velocity;
-                    }
-                }
-            }
+            // 与基类同量纲：acceleration = 4 是「每帧 +4」，不能乘 Deltatime
+            float step = Deltatime * 60f;
+
+            float dir = 0f;
+            if (Key_input.Is_key_donw(Keys.D)) dir += 1f;
+            if (Key_input.Is_key_donw(Keys.A)) dir -= 1f;
+            if (dir != 0f)
+                Hero.Velocity += new Vector2(dir * Hero.acceleration * step, 0f);
+
+            // 跳跃完全交给基类：统一读空格按下沿，且只有「脚下有支撑」才允许起跳
         }
     }
 }

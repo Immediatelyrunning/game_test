@@ -1,28 +1,20 @@
 ﻿namespace game_test.State_machine_floder
 {
     /// <summary>
-    /// 基本状态，负责判断角色应该进入什么状态
-    /// 如果你不知道角色应该进入那种状态就用这个
+    /// 兜底状态：不做输入，只按物理结算后的接地姿态把角色分派到 Move_state / In_air_state。
     /// </summary>
     internal class Basic_state : State
     {
         public Basic_state(State_machine state_Machine) : base(state_Machine, "Basic_state")
         {
         }
-        public override void Update()
+        public override void Update(float Deltatime)
         {
-            Change_to();
+            base.Update(Deltatime); // 首帧也要走物理结算，否则角色初始时完全不动
         }
-        void Change_to()
+        public override void Change_state_to()
         {
-            if (Hero.Is_character_on_ground() || collider_around != null)
-            {
-                Change_state("Move_state");
-            }
-            else if (!Hero.Is_character_on_ground())
-            {
-                Change_state("In_air_state");
-            }
+            Change_state(Grounded ? "Move_state" : "In_air_state");
         }
     }
 }

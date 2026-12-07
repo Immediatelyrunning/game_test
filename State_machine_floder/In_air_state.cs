@@ -1,5 +1,6 @@
-﻿using game_test.input_manager;
-using System.Numerics;
+﻿using System.Numerics;
+using game_test.input_manager;
+
 namespace game_test.State_machine_floder
 {
     internal class In_air_state : State
@@ -7,47 +8,29 @@ namespace game_test.State_machine_floder
         public In_air_state(State_machine state_Machine) : base(state_Machine, "In_air_state")
         {
         }
-        public override void Update()
+
+        public override void Update(float Deltatime)
         {
-            // 在空中状态下的逻辑
-            In_air();
-            Change_state_to();
-            base.Update();
+            In_air(Deltatime);
+            base.Update(Deltatime);
         }
-        public void Change_state_to()
+
+        public override void Change_state_to()
         {
-            if (Is_colliding || Hero.Is_character_on_ground())
-            {
+            // Grounded 只由「脚下支撑」或「地图底边」置位，撞侧墙不会误判成落地
+            if (Grounded && Hero.Velocity.Y >= 0f)
                 Change_state("Move_state");
-            }
         }
-        void In_air()
+
+        void In_air(float Deltatime)
         {
-            Vector2 velocity = new Vector2(0, 0);
-            if (Key_input.Is_key_donw(Keys.A))
-            {
-                if (Math.Abs(Hero.Velocity.X) > Hero.Max_speed)//限制最大速度
-                {
-                }
-                else
-                {
-                    velocity.X -= Hero.acceleration * 0.3f; // 在空中时
-                    Hero.Velocity += velocity;
-                    Hero.Velocity*=new Vector2(Hero.friction_air,1);
-                }
-            }
-            if (Key_input.Is_key_donw(Keys.D))
-            {
-                if (Math.Abs(Hero.Velocity.X) > Hero.Max_speed)
-                {
-                }
-                else
-                {
-                    velocity.X += Hero.acceleration * 0.3f; // 在空中时
-                    Hero.Velocity += velocity;
-                    Hero.Velocity *= new Vector2(Hero.friction_air,1);
-                }
-            }
+            float step = Deltatime * 60f;   // 同量纲：像素/帧
+            float dir = 0f;
+            if (Key_input.Is_key_donw(Keys.A)) dir -= 1f;
+            if (Key_input.Is_key_donw(Keys.D)) dir += 1f;
+            if (dir != 0f)
+                Hero.Velocity += new Vector2(dir * Hero.acceleration * 0.3f * step, 0f);
+            // 水平空气阻力由基类 Apply_friction 统一处理，这里不再重复乘 friction_air
         }
     }
 }

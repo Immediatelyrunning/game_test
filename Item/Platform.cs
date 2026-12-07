@@ -4,7 +4,7 @@ namespace game_test.Item
 {
     public class Platform
     {
-        public static float width = 300;
+        public static float width = 600;
         public static float height = 20;
         public Vector2 position;
         public Collider Collider;

@@ -1,4 +1,5 @@
 ﻿using game_test.Base_class_floder;
+using game_test.Main;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -91,7 +92,7 @@ namespace game_test.Object_control_manager
             }
         }
         private float _deltaTime;
-        private void MainLoop()                  // 不再是 async
+        private void MainLoop()
         {
             var sw = Stopwatch.StartNew();
             double last = 0;

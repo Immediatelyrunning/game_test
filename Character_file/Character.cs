@@ -7,16 +7,16 @@ namespace game_test.Character_file
 {
     public class Character
     {
-        internal readonly State_machine state_machine;//角色的状态机
+        //internal readonly State_machine state_machine;//角色的状态机
         /// <summary>
         /// 摩擦乘数每帧结算到速度上，值越小摩擦力越大，范围0-1
         /// </summary>
         public float friction_air = 0.95f;
         public float friction = 0.75f;
         public float Max_speed { get; } = 20;//角色最大移动速度
-        public float jump_force = -15f;
-        public float acceleration = 4f; // 加速度，值越大角色加速越快
-        public float gravity = 1f;//重力加速度
+        public float jump_force = -20f;
+        public float acceleration = 2f; // 加速度，值越大角色加速越快
+        public float gravity = 3f;//重力加速度
         /// <summary>
         /// 主控类
         /// </summary>
@@ -110,7 +110,7 @@ namespace game_test.Character_file
             this.Level = 1;
             Health = Max_health;
             Draw_character();
-            state_machine = new State_machine(this);
+            //state_machine = new State_machine(this);
         }
         /// <summary>
         /// 角色最近的碰撞箱
@@ -132,11 +132,6 @@ namespace game_test.Character_file
                 }
             }
             return false;
-        }
-        public void Show_character_info()
-        {
-            Show_character show_Character = new Show_character(this);
-            show_Character.Show();
         }
     }
 }

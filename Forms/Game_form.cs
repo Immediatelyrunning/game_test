@@ -40,10 +40,9 @@ namespace game_test.Forms
         /// <summary>把摄像机对准角色。由逻辑循环每帧调用。</summary>
         public void UpdateCamera(float dt)
         {
-            var hero = _game.Character;
             _camera.Follow(
-                new RectangleF(hero.Position.X, hero.Position.Y, Character.Width, Character.Height),
-                new PointF(hero.Velocity.X, hero.Velocity.Y),
+                new RectangleF(_game.Character.Position.X, _game.Character.Position.Y, Character.Width, Character.Height),
+                new PointF(_game.Character.Velocity.X, _game.Character.Velocity.Y),
                 ClientSize,
                 new SizeF(_game.map_creator_and_manager.map_size),
                 dt);
@@ -73,18 +72,46 @@ namespace game_test.Forms
         {
             // 视口外扩 1 格余量，避免边缘抖动时露边
             var view = RectangleF.Inflate(_camera.View, 64, 64);
-
-            foreach (var kv in _game.blocks)
+            var blocks_around_character = _game.map_creator_and_manager.blocks_around_character.ToArray();
+            foreach (var block in blocks_around_character)
+            {
+                // 快速剔除：不在视野内直接跳过（这一步比画本身贵不了多少，但省下的是 GDI 调用）
+                if (!block.Block_restangle.IntersectsWith(view)) continue;
+                DrawBlock(g, block,view);
+            }
+            /*
+            var blocks = _game.map_creator_and_manager.Block_now.blocks.ToArray();// 复制一份，避免多线程修改字典时抛异常
+            foreach (var kv in blocks)
             {
                 var b = kv.Value;
                 // 快速剔除：不在视野内直接跳过（这一步比画本身贵不了多少，但省下的是 GDI 调用）
-                var rc = new RectangleF(b.position.X, b.position.Y, b.Collider.Width, b.Collider.Height);
+                var rc = b.Collider.Collider_rectangle;
                 if (!rc.IntersectsWith(view)) continue;
 
                 if (b.body_pic != null)
                     g.DrawImageUnscaled(b.body_pic, (int)b.position.X, (int)b.position.Y);
                 else
                     g.FillRectangle(Brushes.DarkSlateGray, rc);
+            
+            }*/
+        }
+        void DrawBlock(Graphics g, Block block,RectangleF view)
+        {
+            g.DrawRectangle(Pens.Gray, block.Block_restangle.X, block.Block_restangle.Y, block.Block_restangle.Width, block.Block_restangle.Height);
+            g.DrawString(block.Name, Font, Brushes.Black, block.Point_upleft.X + 4, block.Point_upleft.Y + 4);
+            var blocks = block.blocks.ToArray();// 复制一份，避免多线程修改字典时抛异常
+            foreach (var kv in blocks)
+            {
+                var b = kv.Value;
+                // 快速剔除：不在视野内直接跳过（这一步比画本身贵不了多少，但省下的是 GDI 调用）
+                var rc = b.Collider.Collider_rectangle;
+                if (!rc.IntersectsWith(view)) continue;
+
+                if (b.body_pic != null)
+                    g.DrawImageUnscaled(b.body_pic, (int)b.position.X, (int)b.position.Y);
+                else
+                    g.FillRectangle(Brushes.DarkSlateGray, rc);
+
             }
         }
         void DrawHero(Graphics g)
@@ -104,8 +131,8 @@ namespace game_test.Forms
             var hero = _game.Character;
             string s = $"Pos  {hero.Position.X,7:F1} , {hero.Position.Y,7:F1}\n" +
                        $"Vel  {hero.Velocity.X,7:F2} , {hero.Velocity.Y,7:F2}\n" +
-                       $"Zoom {_camera.Zoom:F2}   View {_camera.View.Width:F0}x{_camera.View.Height:F0}\n" +
-                       $"HP   {hero.Health:F0}/{hero.Max_health:F0}   Lv.{hero.Level}";
+                       $"Zoom {_camera.Zoom:F2}   View {_camera.View.Width:F0}x{_camera.View.Height:F0}\n"+
+                       $"Where block: {hero.Main_play.map_creator_and_manager.Block_now.Name}";
 
             g.DrawString(s, Font, Brushes.Black, 12, 12);
         }
@@ -116,6 +143,10 @@ namespace game_test.Forms
             _camera.Zoom = Math.Clamp(_camera.Zoom + delta, 0.25f, 4f);
             Invalidate();
         }
+        /// <summary>
+        /// 滑动鼠标滚轮触发该方法
+        /// </summary>
+        /// <param name="e"></param>
         protected override void OnMouseWheel(MouseEventArgs e)
         {
             base.OnMouseWheel(e);

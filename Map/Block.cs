@@ -1,4 +1,5 @@
-﻿using game_test.Item;
+﻿using game_test.Base_class_floder;
+using game_test.Item;
 using System.Numerics;
 namespace game_test.Map
 {
@@ -8,7 +9,7 @@ namespace game_test.Map
     /// </summary>
     public class Block
     {
-
+        public string Name => $"Block({Index.X},{Index.Y})";
         /// <summary>
         /// 区块矩形
         /// </summary>
@@ -45,7 +46,7 @@ namespace game_test.Map
             Block_restangle = new(bx*x,by*y,x,y);
         }
 
-        public void Load()
+        public void Load_block()
         {
             if (Loaded) return;
             // 用索引做种子：确定性生成，来回走地形不变

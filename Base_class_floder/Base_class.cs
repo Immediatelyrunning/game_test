@@ -1,8 +1,5 @@
 ﻿using game_test.Interface;
-using System;
-using System.Collections.Generic;
 using System.Numerics;
-using System.Text;
 namespace game_test.Base_class_floder
 {
     /// <summary>
@@ -15,6 +12,9 @@ namespace game_test.Base_class_floder
         /// 世界绝对位置，默认(0,0)
         /// </summary>
         public Vector2 Position { get; set; } = new Vector2(0, 0);
+        /// <summary>
+        /// 最好不要把base删掉，不然就没有自动注册了
+        /// </summary>
         public Base_class()
         {
             Load();
