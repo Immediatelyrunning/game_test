@@ -10,7 +10,7 @@ namespace game_test.Character_file
         // ===== 状态：全是值类型，每帧零分配 =====
         public float Zoom = 1f;
         public RectangleF View;
-        public SizeF DeadZone = new SizeF(90, 70);
+        public SizeF DeadZone = new SizeF(70, 70);
         public float FollowSpeed = 8f, LookAhead = .35f;
         float _sx, _sy;
         // ===== 非托管对象：整个程序只 new 一次 =====

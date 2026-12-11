@@ -1,4 +1,6 @@
 using game_test.Main;
+using game_test.Object_control_manager;
+using game_test.Physics_2D;
 
 namespace game_test
 {
@@ -8,13 +10,11 @@ namespace game_test
     public class Program
     {
         [STAThread]
+
         static void Main(string[] args)
         {
-            //Object_manager object_Manager = new();
-            //Object_parallel_runner object_Control_Manager = new(object_Manager);
             ApplicationConfiguration.Initialize();
             Main_play main_play = new();
-            main_play.Load_end();
         }
     }
 }

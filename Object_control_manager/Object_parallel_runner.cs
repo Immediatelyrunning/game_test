@@ -9,6 +9,9 @@ using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace game_test.Object_control_manager
 {
+    /// <summary>
+    /// 实例运行器，负责运行实例中Update(float deltaTime)里的方法
+    /// </summary>
     public class Object_parallel_runner
     {
         private readonly Object_manager _mgr;
