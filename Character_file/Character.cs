@@ -26,15 +26,6 @@ namespace game_test.Character_file
         public int Level { get; set; }
         public static float Collider_rectangle_width = 100f;
         public static float Collider_rectangle_height = 100f;
-        /// <summary>检测碰撞的矩形区域（旧接口保留，物理已不走它）</summary>
-        RectangleF Collider_check_rectangle
-        {
-            get
-            {
-                field.Location = new(Position.X + ((Width - Collider_rectangle_width) / 2), Position.Y - ((Collider_rectangle_height - Height) / 2));
-                return field;
-            }
-        } = new(0, 0, Width + Collider_rectangle_width, Height + Collider_rectangle_height);
         /// <summary>角色坐标，采用世界坐标，左上角</summary>
         public Vector2 Position { get; set; } = new Vector2(100, 100);
         /// <summary>角色碰撞箱（旧接口保留；getter 每次读都会用当前 Position 刷新）</summary>
@@ -45,30 +36,9 @@ namespace game_test.Character_file
                 return field.Collider_moved_rectangle(Position);
             }
         } = new Collider(new Vector2(0, 0), Width, Height);
-        /// <summary>角色速度（由 CharacterBody2.OnPostStep 回写）</summary>
+        /// <summary>角色速度（由 CharacterBody2.OnPostStep 回写）
+        /// 修改没用,只有读取价值</summary>
         public Vector2 Velocity { get; set; } = new Vector2(0, 0);
-
-        public int Experience_to_get_up => 100 + (Level * 50);
-        public int Experience_now
-        {
-            get;
-            set
-            {
-                if (value < 0)
-                {
-                    field = 0;
-                    return;
-                }
-                while (value >= Experience_to_get_up)
-                {
-                    int remaining = Experience_to_get_up;
-                    Level++;
-                    this.Health = Max_health;
-                    value -= remaining;
-                }
-                field = value;
-            }
-        }
         public static int Height = 50;
         public static int Width = 50;
         public Bitmap body = new Bitmap(Height, Width);

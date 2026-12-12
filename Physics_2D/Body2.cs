@@ -21,6 +21,9 @@ namespace game_test.Physics_2D
         internal Physics_world_2D? World;
 
         // ---- 状态（Position 是质心世界坐标）----
+        /// <summary>
+        /// Velocity为刚体的速度，单位为像素/秒。它是由物理引擎计算得出的（下一帧运动的像素值，计算公式position+=velocity*dt）
+        /// </summary>
         public Vector2 Position, PrevPosition, Velocity;
         public float Angle, PrevAngle, AngularVelocity;
         public Vector2 Force;

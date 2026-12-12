@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.Threading;
+using System.Numerics;
 using System.Windows.Forms;
 using game_test.Base_class_floder;
 using game_test.Character_file;
@@ -11,25 +10,51 @@ using game_test.Physics_2D;
 namespace game_test.State_machine_floder
 {
     /// <summary>
-    /// 状态基类（Physics2D 接入版）。
+    /// 状态基类（Move() / velocity / 加速度版）。
     ///
-    /// 【改动】
-    ///  · 不再继承 Base_class —— 原来 runner 会对 Basic/Move/In_air 三个实例【全部】
-    ///    调 Update(dt)，加上 State_machine 的 Timer 又调一次 current，同一帧跑 4 遍物理。
-    ///  · 重力 / 摩擦 / 积分 / 碰撞 / 边界 / 接地判定全部移交 PhysicsWorld2D + CharacterBody2。
-    ///    这里只剩两件事：把按键写成「输入意图」、按 Grounded 切状态。
-    ///  · 量纲换成 px/秒，旧的 acceleration / gravity / jump_force / Speed_scale 不再参与。
+    /// 【这一版长什么样】状态级自己持有一份 velocity，按加速度积分，然后调 Move() 提交：
+    ///
+    ///   Vector2 v = Velocity;                       // = Body.ScriptVelocity，上一帧物理真实值
+    ///   v.X = dir != 0 ? v.X + dir * Acceleration * dt
+    ///                  : Approach(v.X, 0, Deceleration * dt);
+    ///   v.X = Clamp(v.X, -MaxSpeed, MaxSpeed);
+    ///   Body.Move(v);                               // ★ Move() 入口，只提交 X
+    ///
+    /// 【三条铁律】
+    ///  ① 加速度方式：v += a * dt，帧率无关；松键用线性减速度逼近 0（滑行）。
+    ///  ② 只设计 X。v.Y 是物理侧结算出来的重力/跳跃/碰撞结果，只作参考，
+    ///     绝不写回刚体 —— Move() 内部会忽略 Y。
+    ///  ③ 状态级不写 Body.Velocity。State_machine 与 PhysicsWorld2D 都在 runner 的
+    ///     snapshot 里，可能分到不同 worker 并行；Move() 写的是线程安全的意图缓冲。
+    ///
+    /// 【为什么这就是「上一帧速度」】
+    ///   Velocity 来自 CharacterBody2.ScriptVelocity，由 OnPostStep 在物理帧末发布，
+    ///   存的是刚体真实速度（含撞墙修正）。它跨状态共享，Move → In_air → Move 不清零，
+    ///   所以惯性不会断，也永远不会读到恒为 0 的本地缓存。
     /// </summary>
     class State
     {
         public Character Hero => state_machine.Hero;
-        /// <summary>角色刚体；Main_play 在 World 建好后赋值，一定非空。</summary>
         protected CharacterBody2 Body => Hero.PhysicsBody!;
-        /// <summary>接地区域由 CharacterBody2 的脚下射线在物理帧末刷新。</summary>
+        /// <summary>接地结论由 CharacterBody2 在物理帧末刷新（volatile，跨线程可见）。</summary>
         public bool Grounded => Hero.Grounded;
 
+        /// <summary>
+        /// ★ 状态级持有的 velocity。只读反馈值：上一个物理步结算完的【真实速度】。
+        /// Vector2 是值类型，要改请用局部变量接住（见 Move()）。
+        /// </summary>
+        protected Vector2 Velocity => Body.ScriptVelocity;
+
         public string Name { get; set; }
-        readonly State_machine state_machine;
+        protected readonly State_machine state_machine;
+
+        // ---- 加速度三要素（子状态覆写这里改手感）----
+        /// <summary>按住方向键的水平加速度 px/s²。越大起步越冲。</summary>
+        protected virtual float Acceleration => 1800f;
+        /// <summary>松键后的线性减速度 px/s²。越小滑得越远。</summary>
+        protected virtual float Deceleration => 2400f;
+        /// <summary>水平速度上限 px/s。</summary>
+        protected virtual float MaxSpeed => 260f;
 
         public State(State_machine state_Machine, string name)
         {
@@ -41,15 +66,34 @@ namespace game_test.State_machine_floder
         public virtual void Change_state_to() { }
 
         /// <summary>
-        /// Timer 每帧调一次（≈60Hz）。只读按键、只写意图缓冲，不碰 Position/Velocity。
-        /// 按下沿状态放在 State_machine 上共享，切换状态时不会吞键、按住不会连跳。
+        /// ★ Move()：状态级唯一的移动步骤。按加速度积分水平速度，然后提交给物理侧。
+        /// 这里不做位移、不碰 Y、不写刚体 Velocity —— 位移由物理固定步统一积分，
+        /// 避免状态机可变 dt 与物理 1/60 固定 dt 各乘一遍（上一轮 AddForce 分析里的双重时间基准）。
         /// </summary>
+        protected void Move(float dt)
+        {
+            float dir = (Key_input.Is_key_donw(Keys.D) ? 1f : 0f)
+                      - (Key_input.Is_key_donw(Keys.A) ? 1f : 0f);
+
+            Vector2 v = Velocity;      // ← 上一帧真实速度，惯性基准
+
+            if (dir != 0f)
+                v.X = Clamp(v.X + dir * Acceleration * dt, -MaxSpeed, MaxSpeed);
+            else
+                v.X = Approach(v.X, 0f, Deceleration * dt);
+
+            state_machine.MoveVX = v.X;   // HUD / 调试快照（跨状态共享）
+            Body.Move(v);                 // ★ 提交：引擎只取 v.X，v.Y 被忽略
+        }
+
+        /// <summary>runner 每帧调一次（dt ≈ 1/60）。只读按键、算 velocity、调 Move()。</summary>
         public virtual void Update(float Deltatime)
         {
-            float dir = 0f;
-            if (Key_input.Is_key_donw(Keys.A)) dir -= 1f;
-            if (Key_input.Is_key_donw(Keys.D)) dir += 1f;
-            Body.SetMoveIntent(dir);
+            float dt = Deltatime;
+            if (dt <= 0f) return;
+            if (dt > 0.05f) dt = 0.05f;      // 切后台回来别一帧冲出去
+
+            Move(dt);                         // ← 移动全在这里
 
             bool jumpDown = Key_input.Is_key_donw(Keys.Space);
             if (jumpDown && !state_machine.PrevJumpDown) Body.QueueJump();
@@ -58,21 +102,35 @@ namespace game_test.State_machine_floder
             Change_state_to();
         }
 
+        protected static float Clamp(float v, float lo, float hi) =>
+            v < lo ? lo : v > hi ? hi : v;
+
+        /// <summary>线性逼近目标值，用于刹车（不会过冲反向）。</summary>
+        protected static float Approach(float v, float target, float maxDelta)
+        {
+            if (v < target) return MathF.Min(v + maxDelta, target);
+            if (v > target) return MathF.Max(v - maxDelta, target);
+            return target;
+        }
+
         public virtual void Change_state(string new_state_name) => state_machine.Change_state(new_state_name);
     }
 
-    /// <summary>角色状态机：唯一职责是驱动「输入意图 + 状态切换」。</summary>
-    internal class State_machine:Base_class
+    /// <summary>
+    /// 角色状态机：由 runner 驱动（继承 Base_class），不再自己起 Timer。
+    /// 唯一职责：驱动「Move() + 状态切换」。
+    /// </summary>
+    internal class State_machine : Base_class
     {
         public Character Hero { get; set; }
         /// <summary>跨状态共享的空格按下沿，避免切状态时重复触发跳跃。</summary>
         public bool PrevJumpDown;
+        /// <summary>本帧 Move() 算出的目标水平速度快照（px/s），HUD / 调试用。</summary>
+        public float MoveVX;
 
         readonly List<State> states = new List<State>();
         public State current_state { get; set; }
         readonly object state_lock = new object();
-        int updating = 0;
-        System.Threading.Timer timer;   // 持有引用，防止被 GC 回收
 
         public State_machine(Character character)
         {
@@ -81,38 +139,11 @@ namespace game_test.State_machine_floder
             states.Add(new In_air_state(this));
             current_state = states[0];
             Hero = character;
-            //Start_update_loop();
         }
+
         public override void Update(float Deltatime)
         {
-            base.Update(Deltatime);
             lock (state_lock) current_state?.Update(Deltatime);
-        }
-        /// <summary>用真实经过时间算 dt，并防止 Timer 回调重入。</summary>
-        void Start_update_loop()
-        {
-            var sw = Stopwatch.StartNew();
-            double last = sw.Elapsed.TotalSeconds;
-            timer = new System.Threading.Timer(_ =>
-            {
-                if (Interlocked.Exchange(ref updating, 1) != 0) return;
-                try
-                {
-                    double now = sw.Elapsed.TotalSeconds;
-                    float dt = (float)(now - last);
-                    last = now;
-                    if (dt <= 0f) return;
-                    if (dt > 0.05f) dt = 0.05f;
-
-                    State s;
-                    lock (state_lock) s = current_state;
-                    s?.Update(dt);
-                }
-                finally
-                {
-                    Interlocked.Exchange(ref updating, 0);
-                }
-            }, null, 0, 1000 / 60);
         }
 
         public void Change_state(string Name)

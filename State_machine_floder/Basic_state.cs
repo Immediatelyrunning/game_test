@@ -1,8 +1,8 @@
 ﻿namespace game_test.State_machine_floder
 {
     /// <summary>
-    /// 兜底状态：不做任何移动，只按物理结算后的接地姿态把角色分派到 Move / In_air。
-    /// 输入意图由基类 State.Update 统一写入，首帧也照样生效。
+    /// 兜底状态：用基类默认加速度参数，只按接地姿态分派到 Move / In_air。
+    /// Move() 与输入意图由基类 State.Update 统一执行，首帧也照样生效。
     /// </summary>
     internal class Basic_state : State
     {

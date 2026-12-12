@@ -1,12 +1,16 @@
 ﻿namespace game_test.State_machine_floder
 {
     /// <summary>
-    /// 空中状态：水平速度由 CharacterBody2 的 AirSpeed 决定（空中操控略弱于地面）。
-    /// Grounded 只由脚下射线 / 接触置位，撞侧墙不会误判成落地。
+    /// 空中状态：加速慢、几乎不刹车 —— 跳跃中保留起跳时的水平动量，
+    /// 这是「加速度 + velocity」最直观的体感。落地后由 Move_state 的 Deceleration 接管。
     /// </summary>
     internal class In_air_state : State
     {
         public In_air_state(State_machine state_Machine) : base(state_Machine, "In_air_state") { }
+
+        protected override float Acceleration => 3000f;    // 空中操控明显弱于地面
+        protected override float Deceleration => 1000f;    // 松键也几乎不减速
+        protected override float MaxSpeed => 660f;
 
         public override void Change_state_to()
         {
