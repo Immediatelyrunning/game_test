@@ -33,7 +33,7 @@ namespace game_test.Main
         Object_parallel_runner object_parallel_runner;
         internal Map_creator_and_manager map_creator_and_manager;
         public Character Character;
-        internal Dictionary<Vector2, Base_block> blocks;
+        //internal Dictionary<Vector2, Base_block> blocks;
 
         // ===== 物理世界（唯一驱动者，构造即注册进 Object_manager）=====
         public Physics_world_2D physics_world;
@@ -72,7 +72,7 @@ namespace game_test.Main
 
             // ⑤ 首次按角色位置加载周围 3×3 区块（每个方块生成即成为 StaticBody2）
             map_creator_and_manager.SyncAround(HeroBody.Position);
-            blocks = map_creator_and_manager.Block_now.blocks;
+            //blocks = map_creator_and_manager.Block_now.blocks;
 
             // ⑥ 帧首：消费输入意图 + 滞回区块同步。传刚体质心，不读 Character，无竞争。
             physics_world.BeforeStep = () =>
@@ -107,12 +107,6 @@ namespace game_test.Main
             physics_world.AddStaticRect(new RectangleF(-T, map.Y, map.X + 2 * T, T));
             physics_world.AddStaticRect(new RectangleF(-T, 0f, T, map.Y));
             physics_world.AddStaticRect(new RectangleF(map.X, 0f, T, map.Y));
-
-            // 几个掉落箱子：打开窗口就能看到求解器在跑（堆叠 / 翻滚 / 落地）
-            for (int i = 0; i < 5; i++)
-                physics_world.AddRect(
-                    new RectangleF(300f + i * 62f, 60f + i * 30f, 44f, 44f),
-                    new Material2(1f, 0.5f, 0.15f));
         }
 
         /// <summary>不会被 runner 调用（本类未显式 Load）。保留仅为兼容旧调用点。</summary>

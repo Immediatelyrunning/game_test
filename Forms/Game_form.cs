@@ -1,9 +1,11 @@
-﻿using System;
+using System;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using game_test.Character_file;
 using game_test.Item;
 using game_test.Main;
+using game_test.Map;
 using game_test.Physics_2D;
 
 namespace game_test.Forms
@@ -17,12 +19,12 @@ namespace game_test.Forms
     {
         readonly Camera _camera = new Camera();
         readonly Main_play _game;
-        static readonly Brush SkyBrush = new SolidBrush(Color.White);
+        static readonly Brush SkyBrush = new SolidBrush(Color.DarkGray);
         static readonly Brush HeroBrush = new SolidBrush(Color.RoyalBlue);
         static readonly Brush DynBrush = new SolidBrush(Color.FromArgb(230, 145, 60));
         static readonly Brush SleepBrush = new SolidBrush(Color.FromArgb(120, 130, 145));
-        static readonly Brush WallBrush = new SolidBrush(Color.FromArgb(70, 80, 95));
-        static readonly Pen HeroPen = new Pen(Color.White, 2f);
+        static readonly Brush WallBrush = new SolidBrush(Color.Red);
+        static readonly Pen HeroPen = new Pen(Color.Black, 2f);
         static readonly Pen BodyPen = new Pen(Color.FromArgb(60, 30, 10), 1.5f);
 
         public Game_form(Main_play game)
@@ -65,28 +67,55 @@ namespace game_test.Forms
             DrawHud(g);                                    // ④ UI 层
         }
 
-        /// <summary>静态体：body.Rect 就是登记时的 RectangleF，无旋转可直接贴图。</summary>
+        /// <summary>静态体：body.Rect 是登记时的 RectangleF，合并后是 n*32 宽，必须按格平铺贴图。</summary>
         void DrawVisibleBlocks(Graphics g)
         {
             var view = RectangleF.Inflate(_camera.View, 64, 64);
-            foreach (var body in _game.physics_world.Bodies)
-            {
-                if (body.Type != BodyType2.Static) continue;
-                var rc = body.Rect;
-                if (!rc.IntersectsWith(view)) continue;
+            var bodies = _game.physics_world.Bodies.ToArray();
 
-                if (body.Tag is Base_block b && b.body_pic != null)
-                    g.DrawImageUnscaled(b.body_pic, (int)rc.X, (int)rc.Y);
-                else
-                    g.FillRectangle(WallBrush, rc);          // 四面边界墙
+            // 贴图可能是 16×16 而网格是 32×32；最近邻放大到整格，像素风不模糊。
+            // 画完恢复状态，别污染后面的 DrawDynamicBodies / DrawHero。
+            var oldInterp = g.InterpolationMode;
+            var oldOffset = g.PixelOffsetMode;
+            g.InterpolationMode = InterpolationMode.NearestNeighbor;
+            g.PixelOffsetMode   = PixelOffsetMode.Half;
+            try
+            {
+                foreach (var body in bodies)
+                {
+                    if (body.Type != BodyType2.Static) continue;
+                    var rc = body.Rect;
+                    if (!rc.IntersectsWith(view)) continue;
+
+                    if (body.Tag is Block_spec b && b.Picture != null)
+                    {
+                        // ★ 合并把 n 个格子合成 1 个刚体，rc.Width == n * Tile。
+                        //   原来只 DrawImageUnscaled 一次 → 只剩左上角一小块，段内其余全露背景，
+                        //   看上去就是"贴图不连续"。按格平铺，一格一张，段内无缝。
+                        int cols = Math.Max(1, (int)Math.Round(rc.Width / Block.Tile));
+                        for (int i = 0; i < cols; i++)
+                            g.DrawImage(b.Picture,
+                                        (int)rc.X + i * Block.Tile,
+                                        (int)rc.Y,
+                                        Block.Tile, Block.Tile);
+                    }
+                    else
+                        g.FillRectangle(WallBrush, rc);      // 四面边界墙
+                }
+            }
+            finally
+            {
+                g.InterpolationMode = oldInterp;
+                g.PixelOffsetMode   = oldOffset;
             }
         }
 
         /// <summary>动力学体：跳过角色（它由 DrawHero 画）；有旋转时用精确四角。</summary>
         void DrawDynamicBodies(Graphics g)
         {
-            var view = RectangleF.Inflate(_camera.View, 64, 64);
-            foreach (var body in _game.physics_world.Bodies)
+            var view = RectangleF.Inflate(_camera.View, 32, 32);
+            var bodies = _game.physics_world.Bodies.ToArray();
+            foreach (var body in bodies)
             {
                 if (!body.IsDynamic || ReferenceEquals(body, _game.HeroBody)) continue;
                 var rc = body.Rect;
@@ -127,7 +156,7 @@ namespace game_test.Forms
                        $"Vel   {hero.Velocity.X,7:F1} , {hero.Velocity.Y,7:F1}  (px/s)\n" +
                        $"Grounded {hero.Grounded}   Zoom {_camera.Zoom:F2}\n" +
                        $"HP    {hero.Health:F0}/{hero.Max_health:F0}   Lv.{hero.Level}\n" +
-                       $"Bodies {pw.Bodies.Count}   区块 {_game.map_creator_and_manager.LoadedBlockCount}   " +
+                       $"Bodies {pw.Bodies.Count}   区块已加载 {_game.map_creator_and_manager.LoadedBlockCount},{_game.map_creator_and_manager.Block_now.Name}\n  " +
                        $"α {pw.Alpha:F2}   G {pw.Gravity.Y:F0}";
             g.DrawString(s, Font, Brushes.Black, 12, 12);
         }

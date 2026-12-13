@@ -171,7 +171,6 @@ namespace game_test.Physics_2D
             _hero.Position = new Vector2(Position.X - Character.Width / 2f,
                                          Position.Y - Character.Height / 2f);
             _hero.Velocity = Velocity;
-            _hero.Collider.Collider_moved_rectangle(_hero.Position);
         }
     }
 }

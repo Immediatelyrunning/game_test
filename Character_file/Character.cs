@@ -24,23 +24,13 @@ namespace game_test.Character_file
         public double Health { get; set; }
         public double Max_health => 100 + (Level * 20);
         public int Level { get; set; }
-        public static float Collider_rectangle_width = 100f;
-        public static float Collider_rectangle_height = 100f;
         /// <summary>角色坐标，采用世界坐标，左上角</summary>
         public Vector2 Position { get; set; } = new Vector2(100, 100);
-        /// <summary>角色碰撞箱（旧接口保留；getter 每次读都会用当前 Position 刷新）</summary>
-        public Collider Collider
-        {
-            get
-            {
-                return field.Collider_moved_rectangle(Position);
-            }
-        } = new Collider(new Vector2(0, 0), Width, Height);
         /// <summary>角色速度（由 CharacterBody2.OnPostStep 回写）
         /// 修改没用,只有读取价值</summary>
         public Vector2 Velocity { get; set; } = new Vector2(0, 0);
-        public static int Height = 50;
-        public static int Width = 50;
+        public static int Height = 32;
+        public static int Width = 32;
         public Bitmap body = new Bitmap(Height, Width);
         void Draw_character()
         {
